@@ -58,34 +58,39 @@ class Email:
             print(f"Error: {e}")
 
 
-def store(extracted):
-    rows = extracted.split(",")
-    rows = [item.strip() for item in rows]
-    cursor = connection.cursor()
-    cursor.execute("INSERT INTO data VALUES (?,?,?)", rows)
-    connection.commit()
+class Database:
+    def __init__(self, database_path="data.db"):
+        print("Hey, it's DELL!")
+        self.connection = sqlite3.connect(database_path)
+    def store(self, extracted):
+        rows = extracted.split(",")
+        rows = [item.strip() for item in rows]
+        cursor = self.connection.cursor()
+        cursor.execute("INSERT INTO data VALUES (?,?,?)", rows)
+        self.connection.commit()
 
-def read(extracted):
-    rows = extracted.split(",")
-    rows = [item.strip() for item in rows]
-    band, city, date = rows
-    cursor = connection.cursor()
-    cursor.execute("SELECT * FROM data WHERE band=? AND city=? AND date=?", (band, city, date))
-    rows = cursor.fetchall()
-    print(rows)
-    return rows
+    def read(self, extracted):
+        rows = extracted.split(",")
+        rows = [item.strip() for item in rows]
+        band, city, date = rows
+        cursor = self.connection.cursor()
+        cursor.execute("SELECT * FROM data WHERE band=? AND city=? AND date=?", (band, city, date))
+        rows = cursor.fetchall()
+        print(rows)
+        return rows
 
 
 if __name__ == "__main__": # runs the program when the script is executed only in main.py.
     while True:
         event = Event()
-        Email = Email()
+        email = Email()
         scraped = event.scrape(url=URL) # scrapes the page source.
         extracted = event.extract(scraped) # extracts tours from the URL.
-        print(extracted) # prints tours. # stores extracted in data.db.
-        if extracted != "No upcoming tours": # says if extracted has No upcoming tours,
-            rows = read(extracted)
+        print(extracted)# prints tours. # stores extracted in data.db.
+        if extracted != "No upcoming tours":# says if extracted has No upcoming tours,
+            database = Database(database_path="data.db")
+            rows = database.read(extracted)
             if not rows:# and says that if extracted not in data.txt, then sends the mail
-                store(extracted)
-                Email.send_email(mail_to_send=extracted) # the last line of code that resembles my hardwork for 4 continous days.
+                database.store(extracted)
+                email.send_email(mail_to_send=extracted) # the last line of code that resembles my hardwork for 4 continous days.
             time.sleep(2)
